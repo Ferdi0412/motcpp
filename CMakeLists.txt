@@ -1,35 +1,24 @@
 # SPDX-License-Identifier: AGPL-3.0
 # Copyright (c) 2026 motcpp contributors
 
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.16)
 
 # Extract version from version.hpp
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/include/motcpp/version.hpp" VERSION_FILE)
-string(REGEX MATCH "MOTCPP_VERSION_MAJOR ([0-9]+)" _ ${VERSION_FILE})
-set(VERSION_MAJOR ${CMAKE_MATCH_1})
-string(REGEX MATCH "MOTCPP_VERSION_MINOR ([0-9]+)" _ ${VERSION_FILE})
-set(VERSION_MINOR ${CMAKE_MATCH_1})
-string(REGEX MATCH "MOTCPP_VERSION_PATCH ([0-9]+)" _ ${VERSION_FILE})
-set(VERSION_PATCH ${CMAKE_MATCH_1})
+# file(READ "${CMAKE_CURRENT_SOURCE_DIR}/include/motcpp/version.hpp" VERSION_FILE)
+# string(REGEX MATCH "MOTCPP_VERSION_MAJOR ([0-9]+)" _ ${VERSION_FILE})
+# set(VERSION_MAJOR ${CMAKE_MATCH_1})
+# string(REGEX MATCH "MOTCPP_VERSION_MINOR ([0-9]+)" _ ${VERSION_FILE})
+# set(VERSION_MINOR ${CMAKE_MATCH_1})
+# string(REGEX MATCH "MOTCPP_VERSION_PATCH ([0-9]+)" _ ${VERSION_FILE})
+# set(VERSION_PATCH ${CMAKE_MATCH_1})
 
 project(motcpp
-    VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}
-    DESCRIPTION "Modern C++ Multi-Object Tracking Library"
-    HOMEPAGE_URL "https://github.com/Geekgineer/motcpp"
+    VERSION 1.0.0
+    # VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}
+    DESCRIPTION "Fork of the Modern C++ Multi-Object Tracking Library"
+    # HOMEPAGE_URL "https://github.com/Geekgineer/motcpp"
     LANGUAGES CXX
 )
-
-# ============================================================================
-# Build Options
-# ============================================================================
-option(MOTCPP_BUILD_TESTS "Build unit tests" ON)
-option(MOTCPP_BUILD_BENCHMARKS "Build benchmarks" OFF)
-option(MOTCPP_BUILD_EXAMPLES "Build examples" ON)
-option(MOTCPP_BUILD_TOOLS "Build command-line tools" ON)
-option(MOTCPP_ENABLE_ONNX "Enable ONNX Runtime for ReID" ON)
-option(MOTCPP_INSTALL "Generate install target" ON)
-option(MOTCPP_COVERAGE "Enable code coverage" OFF)
-option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
 
 # ============================================================================
 # C++ Standard
@@ -75,8 +64,9 @@ else()
 endif()
 
 # Optional: ONNX Runtime for ReID models
+option(MOTCPP_ENABLE_ONNX "Enable ONNX Runtime for ReID" ON)
 if(MOTCPP_ENABLE_ONNX)
-    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/DownloadONNXRuntime.cmake)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ForceONNXRuntime.cmake)
 endif()
 
 # Optional: spdlog for logging
@@ -211,8 +201,8 @@ endif()
 if(MOTCPP_ENABLE_ONNX AND ONNXRUNTIME_FOUND)
     target_compile_definitions(motcpp PUBLIC MOTCPP_HAS_ONNX=1)
     target_link_libraries(motcpp PRIVATE ${ONNXRUNTIME_LIBRARY})
-    target_include_directories(motcpp PRIVATE ${ONNXRUNTIME_INCLUDE_DIR})
-    
+    target_include_directories(motcpp PUBLIC ${ONNXRUNTIME_INCLUDE_DIR})
+
     # RPATH for runtime linking
     if(NOT WIN32)
         get_filename_component(ONNXRUNTIME_LIB_DIR "${ONNXRUNTIME_LIBRARY}" DIRECTORY)
@@ -236,42 +226,16 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         $<$<CONFIG:Release>:-O2>
         $<$<CONFIG:Debug>:-g -O0>
     )
-    
-    if(MOTCPP_COVERAGE)
-        target_compile_options(motcpp PRIVATE --coverage)
-        target_link_options(motcpp PRIVATE --coverage)
-        # Explicitly link gcov library for coverage support
-        target_link_libraries(motcpp PRIVATE gcov)
-    endif()
 elseif(MSVC)
     target_compile_options(motcpp PRIVATE /W4 /permissive-)
 endif()
 
-# ============================================================================
-# Tools
-# ============================================================================
-if(MOTCPP_BUILD_TOOLS)
-    add_subdirectory(tools)
-endif()
-
-# ============================================================================
-# Examples
-# ============================================================================
-if(MOTCPP_BUILD_EXAMPLES)
-    add_subdirectory(examples)
-endif()
-
-# ============================================================================
-# Testing
-# ============================================================================
-if(MOTCPP_BUILD_TESTS)
-    enable_testing()
-    add_subdirectory(tests)
-endif()
 
 # ============================================================================
 # Installation
 # ============================================================================
+option(MOTCPP_INSTALL "Generate install target" ON)
+
 if(MOTCPP_INSTALL)
     include(GNUInstallDirs)
     include(CMakePackageConfigHelpers)
@@ -321,11 +285,18 @@ endif()
 # ============================================================================
 message(STATUS "")
 message(STATUS "Configuration Summary:")
-message(STATUS "  Build tests:      ${MOTCPP_BUILD_TESTS}")
-message(STATUS "  Build benchmarks: ${MOTCPP_BUILD_BENCHMARKS}")
-message(STATUS "  Build examples:   ${MOTCPP_BUILD_EXAMPLES}")
-message(STATUS "  Build tools:      ${MOTCPP_BUILD_TOOLS}")
-message(STATUS "  ONNX Runtime:     ${MOTCPP_ENABLE_ONNX}")
 message(STATUS "  OpenCV:           ${OpenCV_VERSION}")
 message(STATUS "  Eigen3:           ${Eigen3_VERSION}")
 message(STATUS "")
+
+
+# ============================================================================
+# To Test Correctness - Build as Top Level
+# ============================================================================
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(PROJECT_IS_TOP_LEVEL ON)
+else()
+    set(PROJECT_IS_TOP_LEVEL OFF)
+endif()
+
+add_subdirectory(examples)
